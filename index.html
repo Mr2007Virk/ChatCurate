@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatCurate v1.0 — WhatsApp Export Curating & Annotation Studio</title>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1f2937;
+      --border: #334155; --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent-hover: #0284c7;
+      --include: #10b981; --exclude: #ef4444; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 1.5rem; }
+    .app { max-width: 1150px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    header h1 { font-size: 1.5rem; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; }
+    header span.badge { font-size: 0.75rem; background: var(--surface-2); color: var(--muted); padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--border); }
+    .tabs { display: flex; gap: 0.5rem; }
+    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .card h2 { font-size: 1.1rem; margin-bottom: 0.75rem; color: #e2e8f0; }
+    textarea, input[type="text"], select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.65rem 0.85rem; font-size: 0.9rem; }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; }
+    .btn { background: var(--accent); color: #0f172a; border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.875rem; }
+    .btn:hover { background: var(--accent-hover); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-include { background: rgba(16, 185, 129, 0.15); color: var(--include); border: 1px solid var(--include); }
+    .btn-exclude { background: rgba(239, 68, 68, 0.15); color: var(--exclude); border: 1px solid var(--exclude); }
+    .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.8rem; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+    .pill.inc { background: rgba(16, 185, 129, 0.15); color: var(--include); border: 1px solid var(--include); }
+    .pill.exc { background: rgba(239, 68, 68, 0.15); color: var(--exclude); border: 1px solid var(--exclude); }
+    .pill button { background: none; border: none; color: inherit; cursor: pointer; font-weight: bold; }
+    .bundle { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 1rem; overflow: hidden; background: var(--surface); }
+    .bundle-head { background: var(--surface-2); padding: 0.65rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--border); }
+    .bundle-title { font-weight: 600; font-size: 0.9rem; color: var(--accent); }
+    .msg { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(51, 65, 85, 0.5); display: flex; flex-direction: column; gap: 0.4rem; }
+    .msg:last-child { border-bottom: none; }
+    .msg.excluded { opacity: 0.4; background: rgba(239, 68, 68, 0.05); }
+    .msg.included { border-left: 3px solid var(--include); }
+    .msg-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+    .msg-text { font-size: 0.92rem; white-space: pre-wrap; word-break: break-word; }
+    .tag-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.35rem; }
+    .chip { background: var(--bg); color: var(--muted); border: 1px solid var(--border); padding: 0.2rem 0.55rem; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
+    .chip.selected { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    .chip.nocomment.selected { background: var(--warn); color: #0f172a; border-color: var(--warn); }
+    .stats { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.75rem; }
+    pre.preview { background: var(--bg); border: 1px solid var(--border); padding: 1rem; border-radius: 8px; max-height: 450px; overflow: auto; font-size: 0.85rem; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>ChatCurate <span class="badge">v1.0 • Local Privacy-First</span></h1></div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('stage1', this)">1. Import & Keyword Sieve</button>
+      <button class="tab-btn" onclick="switchTab('stage2', this)">2. Review & Annotate</button>
+      <button class="tab-btn" onclick="switchTab('stage3', this)">3. Clean Export</button>
+    </div>
+  </header>
+  <section id="stage1" class="panel active">
+    <div class="card">
+      <h2>Load Native WhatsApp Chat Export (.txt)</h2>
+      <div class="row" style="margin-bottom:0.75rem;">
+        <input type="file" id="fileInput" accept=".txt" />
+        <button class="btn btn-secondary" onclick="loadSample()">Load Sample Chat</button>
+      </div>
+      <textarea id="rawInput" rows="6" placeholder="Paste WhatsApp export text here (supports iOS [DD/MM/YY, HH:MM:SS] and Android DD/MM/YYYY, HH:MM - formats)..."></textarea>
+      <div class="row">
+        <div style="flex:1; min-width:180px;">
+          <label style="font-size:0.78rem; color:var(--muted);">Conversation Pause Threshold</label>
+          <select id="gapSelect">
+            <option value="30">30 Minutes</option>
+            <option value="120" selected>2 Hours</option>
+            <option value="360">6 Hours</option>
+            <option value="1440">24 Hours (Daily)</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width:180px;">
+          <label style="font-size:0.78rem; color:var(--muted);">Max Messages per Bundle</label>
+          <select id="maxBundleSelect">
+            <option value="15">15 Messages</option>
+            <option value="30" selected>30 Messages</option>
+            <option value="60">60 Messages</option>
+            <option value="9999">Unlimited (Time-based only)</option>
+          </select>
+        </div>
+        <button class="btn" style="align-self:flex-end;" onclick="parseAndBundle()">Parse & Create Bundles</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Global Keyword Sieve (Search & Include / Exclude)</h2>
+      <div class="row">
+        <input type="text" id="kwInput" style="flex:2; min-width:220px;" placeholder="Enter keyword or phrase (e.g., hackathon, Bing)..." />
+        <select id="ctxSelect" style="flex:1; min-width:160px;">
+          <option value="0">Exact Match Only</option>
+          <option value="1" selected>±1 Message Context</option>
+          <option value="2">±2 Messages Context</option>
+          <option value="bundle">Entire Matching Bundle</option>
+        </select>
+        <button class="btn btn-include" onclick="addRule('include')">+ Search & Include</button>
+        <button class="btn btn-exclude" onclick="addRule('exclude')">− Search & Exclude</button>
+      </div>
+      <div id="rulesList" class="pill-list"></div>
+    </div>
+    <div id="sieveStats" class="stats"></div>
+    <div id="bundlesContainer"></div>
+  </section>
+  <section id="stage2" class="panel">
+    <div class="card">
+      <h2>Custom Quick-Labels Manager</h2>
+      <div class="row">
+        <input type="text" id="newLabelInput" style="flex:1;" placeholder="Add custom quick-label (e.g., Action Item, Key Decision, Resource)..." />
+        <button class="btn" onclick="addCustomLabel()">Add Label</button>
+      </div>
+      <div id="labelsDisplay" class="pill-list"></div>
+    </div>
+    <div id="reviewContainer"></div>
+  </section>
+  <section id="stage3" class="panel">
+    <div class="card">
+      <h2>Export Curated & Annotated Conversation</h2>
+      <div class="row" style="margin-bottom:1rem;">
+        <select id="exportFormat" style="max-width:220px;" onchange="renderExport()">
+          <option value="md">Markdown (.md)</option>
+          <option value="txt">Clean Plain Text (.txt)</option>
+          <option value="json">Structured JSON (.json)</option>
+        </select>
+        <button class="btn" onclick="copyExport()">Copy to Clipboard</button>
+        <button class="btn btn-secondary" onclick="downloadExport()">Download File</button>
+      </div>
+      <pre id="exportPreview" class="preview"></pre>
+    </div>
+  </section>
+</div>
+<script>
+let messages = [];
+let bundles = [];
+let rules = [];
+let customLabels = ["Action Item", "Key Insight", "Reference Link", "Follow Up"];
+document.getElementById("fileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => { document.getElementById("rawInput").value = ev.target.result; parseAndBundle(); };
+  reader.readAsText(file);
+});
+function switchTab(id, btn) {
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  btn.classList.add("active");
+  if (id === "stage2") renderReview();
+  if (id === "stage3") renderExport();
+}
+function loadSample() {
+  document.getElementById("rawInput").value = "[12/05/26, 09:14:02] Aarav: Hey team, did anyone check the Bing wallpaper link from yesterday?\n[12/05/26, 09:15:10] Meera: Ignore the Bing spam, let us focus on the upcoming hackathon submission.\n[12/05/26, 09:16:45] Aarav: Right! The hackathon deadline is Friday 6 PM. We need the architecture diagram ready.\n[12/05/26, 14:40:12] Kabir: Just uploaded the API wrapper draft. Let us review it tonight.\n[12/05/26, 14:42:05] Meera: Awesome, I will test the local parser on a 5,000-line export.";
+  parseAndBundle();
+}
+function parseTimestamp(dateStr, timeStr) {
+  const parts = dateStr.split(/[\/\-\.]/).map(Number);
+  let [d, m, y] = parts;
+  if (y < 100) y += 2000;
+  const tParts = timeStr.replace(/\s*(AM|PM)/i, "").split(":").map(Number);
+  let [hr, min, sec = 0] = tParts;
+  if (/PM/i.test(timeStr) && hr < 12) hr += 12;
+  if (/AM/i.test(timeStr) && hr === 12) hr = 0;
+  return new Date(y, m - 1, d, hr, min, sec).getTime() || Date.now();
+}
+function parseAndBundle() {
+  const raw = document.getElementById("rawInput").value.trim();
+  if (!raw) return;
+  const lines = raw.split(/\r?\n/);
+  const iosRegex = /^\[(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)\]\s*([^:]+):\s*(.*)$/i;
+  const androidRegex = /^(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)\s*-\s*([^:]+):\s*(.*)$/i;
+  messages = [];
+  lines.forEach((line) => {
+    const clean = line.replace(/^\u200e/, "");
+    const m = clean.match(iosRegex) || clean.match(androidRegex);
+    if (m) {
+      messages.push({ id: messages.length, date: m[1], time: m[2], sender: m[3].trim(), text: m[4], ts: parseTimestamp(m[1], m[2]), included: true, label: "", note: "" });
+    } else if (messages.length > 0) {
+      messages[messages.length - 1].text += "\n" + clean;
+    }
+  });
+  buildBundles(); applyRules();
+}
+function buildBundles() {
+  const gapMs = Number(document.getElementById("gapSelect").value) * 60 * 1000;
+  const maxLen = Number(document.getElementById("maxBundleSelect").value);
+  bundles = []; let current = [];
+  messages.forEach((msg) => {
+    if (current.length === 0) { current.push(msg.id); }
+    else {
+      const prev = messages[current[current.length - 1]];
+      if ((msg.ts - prev.ts > gapMs) || current.length >= maxLen) { bundles.push({ id: bundles.length, msgIds: current }); current = [msg.id]; }
+      else { current.push(msg.id); }
+    }
+  });
+  if (current.length) bundles.push({ id: bundles.length, msgIds: current });
+}
+function mergeBundleDown(bIdx) {
+  if (bIdx >= bundles.length - 1) return;
+  bundles[bIdx].msgIds.push(...bundles[bIdx + 1].msgIds);
+  bundles.splice(bIdx + 1, 1); renderBundles();
+}
+function addRule(type) {
+  const kw = document.getElementById("kwInput").value.trim();
+  const ctx = document.getElementById("ctxSelect").value;
+  if (!kw) return;
+  rules.push({ type, kw, ctx }); document.getElementById("kwInput").value = ""; applyRules();
+}
+function removeRule(idx) { rules.splice(idx, 1); applyRules(); }
+function applyRules() {
+  const hasInclude = rules.some(r => r.type === "include");
+  messages.forEach(m => m.included = !hasInclude);
+  rules.forEach(rule => {
+    const q = rule.kw.toLowerCase(); const matchedIds = new Set();
+    messages.forEach((m, idx) => {
+      if (m.text.toLowerCase().includes(q) || m.sender.toLowerCase().includes(q)) {
+        if (rule.ctx === "bundle") { const b = bundles.find(b => b.msgIds.includes(m.id)); if (b) b.msgIds.forEach(id => matchedIds.add(id)); }
+        else { const win = Number(rule.ctx); for (let i = Math.max(0, idx - win); i <= Math.min(messages.length - 1, idx + win); i++) matchedIds.add(messages[i].id); }
+      }
+    });
+    matchedIds.forEach(id => { messages[id].included = (rule.type === "include"); });
+  });
+  renderRules(); renderBundles();
+}
+function renderRules() {
+  document.getElementById("rulesList").innerHTML = rules.map((r, i) => `<span class="pill ${r.type === "include" ? "inc" : "exc"}">${r.type === "include" ? "INCLUDE" : "EXCLUDE"}: "${escapeHtml(r.kw)}" (${r.ctx === "bundle" ? "Bundle" : "±" + r.ctx}) <button onclick="removeRule(${i})">×</button></span>`).join("");
+}
+function toggleMsg(id) { messages[id].included = !messages[id].included; renderBundles(); }
+function toggleBundle(bIdx, state) { bundles[bIdx].msgIds.forEach(id => messages[id].included = state); renderBundles(); }
+function renderBundles() {
+  const selectedCount = messages.filter(m => m.included).length;
+  document.getElementById("sieveStats").textContent = `Parsed ${messages.length} messages into ${bundles.length} conversational bundles • ${selectedCount} messages selected for curation.`;
+  document.getElementById("bundlesContainer").innerHTML = bundles.map((b, bIdx) => {
+    const first = messages[b.msgIds[0]]; const last = messages[b.msgIds[b.msgIds.length - 1]];
+    return `<div class="bundle"><div class="bundle-head"><span class="bundle-title">Section #${bIdx + 1} (${b.msgIds.length} msgs • ${first.date} ${first.time} → ${last.time})</span><div class="row" style="margin:0;"><button class="btn btn-secondary btn-sm" onclick="toggleBundle(${bIdx}, true)">Include Section</button><button class="btn btn-secondary btn-sm" onclick="toggleBundle(${bIdx}, false)">Exclude Section</button>${bIdx < bundles.length - 1 ? `<button class="btn btn-secondary btn-sm" onclick="mergeBundleDown(${bIdx})">Merge ↓</button>` : ""}</div></div>${b.msgIds.map(id => { const m = messages[id]; return `<div class="msg ${m.included ? "included" : "excluded"}" onclick="toggleMsg(${m.id})" style="cursor:pointer;"><div class="msg-meta"><strong>${escapeHtml(m.sender)} • ${m.date} ${m.time}</strong><span>${m.included ? "✓ Included" : "✕ Excluded"}</span></div><div class="msg-text">${escapeHtml(m.text)}</div></div>`; }).join("")}</div>`;
+  }).join("");
+}
+function addCustomLabel() { const val = document.getElementById("newLabelInput").value.trim(); if (val && !customLabels.includes(val)) { customLabels.push(val); document.getElementById("newLabelInput").value = ""; renderReview(); } }
+function setMsgLabel(id, label) { messages[id].label = (messages[id].label === label) ? "" : label; renderReview(); }
+function setBundleLabel(bIdx, label) { bundles[bIdx].msgIds.forEach(id => { if (messages[id].included) messages[id].label = label; }); renderReview(); }
+function renderReview() {
+  document.getElementById("labelsDisplay").innerHTML = customLabels.map(l => `<span class="pill inc">${escapeHtml(l)}</span>`).join("") + `<span class="pill" style="border:1px solid var(--warn); color:var(--warn);">No Comment (Built-in)</span>`;
+  const container = document.getElementById("reviewContainer");
+  const activeBundles = bundles.filter(b => b.msgIds.some(id => messages[id].included));
+  if (!activeBundles.length) { container.innerHTML = `<div class="card"><p style="color:var(--muted);">No messages selected yet. Go to Stage 1 to include sections or keywords.</p></div>`; return; }
+  container.innerHTML = activeBundles.map((b, idx) => {
+    const incIds = b.msgIds.filter(id => messages[id].included);
+    return `<div class="bundle"><div class="bundle-head"><span class="bundle-title">Curated Section #${idx + 1} (${incIds.length} selected)</span><div class="row" style="margin:0;">${customLabels.map(l => `<button class="btn btn-secondary btn-sm" onclick="setBundleLabel(${b.id}, '${escapeAttr(l)}')">Tag All: ${escapeHtml(l)}</button>`).join("")}<button class="btn btn-secondary btn-sm" onclick="setBundleLabel(${b.id}, 'No Comment')">Tag All: No Comment</button></div></div>${incIds.map(id => { const m = messages[id]; return `<div class="msg"><div class="msg-meta"><strong>${escapeHtml(m.sender)} • ${m.date} ${m.time}</strong></div><div class="msg-text">${escapeHtml(m.text)}</div><div class="tag-bar">${customLabels.map(l => `<button class="chip ${m.label === l ? "selected" : ""}" onclick="setMsgLabel(${m.id}, '${escapeAttr(l)}')">${escapeHtml(l)}</button>`).join("")}<button class="chip nocomment ${m.label === "No Comment" ? "selected" : ""}" onclick="setMsgLabel(${m.id}, 'No Comment')">No Comment</button></div><input type="text" placeholder="Optional note or commentary..." value="${escapeAttr(m.note)}" oninput="messages[${m.id}].note = this.value" /></div>`; }).join("")}</div>`;
+  }).join("");
+}
+function renderExport() {
+  const fmt = document.getElementById("exportFormat").value;
+  const activeBundles = bundles.map((b, i) => ({ index: i + 1, items: b.msgIds.map(id => messages[id]).filter(m => m.included) })).filter(g => g.items.length > 0);
+  let out = "";
+  if (fmt === "json") {
+    out = JSON.stringify(activeBundles.map(g => ({ section: g.index, messages: g.items.map(m => ({ timestamp: `${m.date} ${m.time}`, sender: m.sender, text: m.text, label: m.label || null, note: m.note || null })) })), null, 2);
+  } else if (fmt === "md") {
+    out = "# Curated WhatsApp Export\n\n" + activeBundles.map(g => { const body = g.items.map(m => { const tag = m.label && m.label !== "No Comment" ? ` **[${m.label}]**` : ""; const note = m.note ? `\n  > *Note:* ${m.note}` : ""; return `- **${m.sender}** (${m.date} ${m.time})${tag}: ${m.text}${note}`; }).join("\n"); return `## Section ${g.index}\n\n${body}`; }).join("\n\n---\n\n");
+  } else {
+    out = activeBundles.map(g => { const body = g.items.map(m => { const tag = m.label && m.label !== "No Comment" ? ` [${m.label}]` : ""; const note = m.note ? `\n  Note: ${m.note}` : ""; return `[${m.date} ${m.time}] ${m.sender}${tag}: ${m.text}${note}`; }).join("\n"); return `=== Section ${g.index} ===\n${body}`; }).join("\n\n");
+  }
+  document.getElementById("exportPreview").textContent = out;
+}
+function copyExport() { navigator.clipboard.writeText(document.getElementById("exportPreview").textContent); alert("Curated export copied to clipboard!"); }
+function downloadExport() { const fmt = document.getElementById("exportFormat").value; const content = document.getElementById("exportPreview").textContent; const blob = new Blob([content], { type: "text/plain;charset=utf-8" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `chatcurate-export.${fmt}`; a.click(); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c])); }
+function escapeAttr(s) { return escapeHtml(s); }
+</script>
+</body>
+</html>
