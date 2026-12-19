@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChatCurate v2.1 — Privacy-First WhatsApp Tri-State Curation & Link Studio</title>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1f2937;
+      --border: #334155; --text: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --accent-hover: #0284c7; --purple: #a855f7;
+      --include: #10b981; --archive: #f59e0b; --exclude: #ef4444; --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 1.5rem; }
+    .app { max-width: 1200px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    header h1 { font-size: 1.5rem; color: var(--accent); display: flex; align-items: center; gap: 0.5rem; }
+    header span.badge { font-size: 0.75rem; background: rgba(168,85,247,0.15); color: #d8b4fe; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--purple); }
+    .tabs, .subtabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .tab-btn, .subtab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .subtab-btn.active { background: var(--surface-2); color: var(--accent); border-color: var(--accent); }
+    .panel, .subpanel { display: none; }
+    .panel.active, .subpanel.active { display: block; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 0.75rem; color: #e2e8f0; }
+    textarea, input[type="text"], input[type="password"], select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.85rem; font-size: 0.88rem; }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+    .row { display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-top: 0.75rem; }
+    .btn { background: var(--accent); color: #0f172a; border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+    .btn:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ai { background: var(--purple); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-include { background: rgba(16, 185, 129, 0.15); color: var(--include); border: 1px solid var(--include); }
+    .btn-archive { background: rgba(245, 158, 11, 0.15); color: var(--archive); border: 1px solid var(--archive); }
+    .btn-exclude { background: rgba(239, 68, 68, 0.15); color: var(--exclude); border: 1px solid var(--exclude); }
+    .btn-sm { padding: 0.28rem 0.6rem; font-size: 0.76rem; }
+    .btn-sm.active-state { font-weight: 700; box-shadow: 0 0 0 1px currentColor; }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem; }
+    .pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .pill.inc { background: rgba(16, 185, 129, 0.15); color: var(--include); border: 1px solid var(--include); }
+    .pill.arc { background: rgba(245, 158, 11, 0.15); color: var(--archive); border: 1px solid var(--archive); }
+    .pill.exc { background: rgba(239, 68, 68, 0.15); color: var(--exclude); border: 1px solid var(--exclude); }
+    .pill button { background: none; border: none; color: inherit; cursor: pointer; font-weight: bold; margin-left: 0.2rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 0.75rem; }
+    .box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; max-height: 280px; overflow-y: auto; font-size: 0.82rem; }
+    .link-item { padding: 0.5rem 0; border-bottom: 1px solid rgba(51,65,85,0.5); }
+    .link-item:last-child { border-bottom: none; }
+    .link-url { color: var(--accent); word-break: break-all; font-family: monospace; font-size: 0.78rem; text-decoration: none; }
+    a.link-url:hover { text-decoration: underline; }
+    .badge-tag { display: inline-block; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 4px; background: var(--surface-2); color: #cbd5e1; margin-right: 0.35rem; }
+    .badge-priv { background: rgba(245, 158, 11, 0.15); color: var(--warn); border: 1px solid var(--warn); }
+    .badge-sys { background: rgba(148, 163, 184, 0.15); color: var(--muted); border: 1px solid var(--border); }
+    .notice-banner { background: rgba(245, 158, 11, 0.12); border: 1px solid var(--warn); color: #fde68a; border-radius: 8px; padding: 0.6rem 0.9rem; font-size: 0.82rem; margin-bottom: 0.85rem; display: none; }
+    .bundle { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 1rem; overflow: hidden; background: var(--surface); }
+    .bundle-head { background: var(--surface-2); padding: 0.65rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--border); }
+    .bundle-title { font-weight: 600; font-size: 0.9rem; color: var(--accent); }
+    .msg { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(51, 65, 85, 0.5); display: flex; flex-direction: column; gap: 0.4rem; }
+    .msg:last-child { border-bottom: none; }
+    .msg.state-include { border-left: 3px solid var(--include); }
+    .msg.state-archive { border-left: 3px solid var(--archive); background: rgba(245, 158, 11, 0.04); }
+    .msg.state-exclude { opacity: 0.45; border-left: 3px solid var(--exclude); background: rgba(239, 68, 68, 0.04); }
+    .msg-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.78rem; color: var(--muted); }
+    .msg-text { font-size: 0.92rem; white-space: pre-wrap; word-break: break-word; }
+    .tag-bar { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.35rem; }
+    .chip { background: var(--bg); color: var(--muted); border: 1px solid var(--border); padding: 0.2rem 0.55rem; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
+    .chip.selected { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    .chip.nocomment.selected { background: var(--warn); color: #0f172a; border-color: var(--warn); }
+    .stats { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .note-hint { font-size: 0.76rem; color: var(--muted); margin-top: 0.4rem; }
+    .checkbox-label { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: #cbd5e1; cursor: pointer; }
+    .checkbox-label input { width: auto; }
+    pre.preview { background: var(--bg); border: 1px solid var(--border); padding: 1rem; border-radius: 8px; max-height: 450px; overflow: auto; font-size: 0.85rem; white-space: pre-wrap; }
+  </style>
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>ChatCurate <span class="badge">v2.1 • Tri-State & Offline-Safe</span></h1></div>
+    <div class="tabs" id="mainTabs">
+      <button class="tab-btn active" type="button" data-tab="stage1">1. Import & Smart Sieves</button>
+      <button class="tab-btn" type="button" data-tab="stage2">2. Review & Annotate</button>
+      <button class="tab-btn" type="button" data-tab="stage3">3. Clean Export</button>
+    </div>
+  </header>
+
+  <section id="stage1" class="panel active">
+    <div class="card">
+      <h2>Load Native WhatsApp Chat Export (.txt) — Zero Delete Buttons</h2>
+      <div class="row" style="margin-bottom:0.75rem;">
+        <input type="file" id="fileInput" accept=".txt" style="max-width:320px;" />
+        <button class="btn btn-secondary" type="button" id="btnLoadSample">Load Sample Chat (with Links & System Notice)</button>
+        <button class="btn btn-secondary" type="button" id="btnClearOverrides">Reset Manual Overrides</button>
+      </div>
+      <textarea id="rawInput" rows="5" placeholder="Paste WhatsApp export text here..."></textarea>
+      <div class="row">
+        <div style="flex:1; min-width:150px;">
+          <label for="dateOrderSelect" style="font-size:0.75rem; color:var(--muted);">Date Order</label>
+          <select id="dateOrderSelect">
+            <option value="auto" selected>Auto-Detect (DD/MM vs MM/DD)</option>
+            <option value="dmy">Force DD/MM/YYYY</option>
+            <option value="mdy">Force MM/DD/YYYY</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width:150px;">
+          <label for="gapSelect" style="font-size:0.75rem; color:var(--muted);">Pause Threshold</label>
+          <select id="gapSelect">
+            <option value="30">30 Mins</option>
+            <option value="120" selected>2 Hours</option>
+            <option value="360">6 Hours</option>
+            <option value="1440">24 Hours</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width:150px;">
+          <label for="maxBundleSelect" style="font-size:0.75rem; color:var(--muted);">Max Bundle Size</label>
+          <select id="maxBundleSelect">
+            <option value="15">15 Msgs</option>
+            <option value="30" selected>30 Msgs</option>
+            <option value="60">60 Msgs</option>
+            <option value="9999">Unlimited</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width:150px;">
+          <label for="ctxSelect" style="font-size:0.75rem; color:var(--muted);">Context Window</label>
+          <select id="ctxSelect">
+            <option value="0">Exact Match</option>
+            <option value="1" selected>±1 Message</option>
+            <option value="2">±2 Messages</option>
+            <option value="bundle">Entire Section</option>
+          </select>
+        </div>
+        <button class="btn" type="button" id="btnParse" style="align-self:flex-end;">Parse New Text</button>
+      </div>
+      <p class="note-hint">Changing Pause Threshold, Max Bundle Size, or Context Window automatically re-bundles without erasing your Stage 2 labels, notes, or manual message states.</p>
+    </div>
+
+    <div id="parseBanner" class="notice-banner" role="status"></div>
+
+    <div class="card">
+      <div class="subtabs" id="sieveSubTabs" style="margin-bottom:0.9rem;">
+        <button class="subtab-btn active" type="button" data-subtab="subKw">Keyword Sieve</button>
+        <button class="subtab-btn" type="button" data-subtab="subLink">Paragraph Link-Extractor</button>
+        <button class="subtab-btn" type="button" data-subtab="subAi">AI + Google Search Grounding</button>
+      </div>
+
+      <div id="subKw" class="subpanel active">
+        <div class="row">
+          <input type="text" id="kwInput" style="flex:2;" placeholder="Enter keyword or sender (e.g., hackathon, Bing)..." />
+          <button class="btn btn-include" type="button" id="btnKwInclude">+ Include</button>
+          <button class="btn btn-archive" type="button" id="btnKwArchive">~ Archive</button>
+          <button class="btn btn-exclude" type="button" id="btnKwExclude">− Exclude</button>
+        </div>
+      </div>
+
+      <div id="subLink" class="subpanel">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:0.5rem;">Paste any messy paragraph containing URLs. ChatCurate canonicalizes links idempotently (preserving case-sensitive IDs, functional query params like v/t/q/list/index, and balanced parentheses) and matches them across the export.</p>
+        <textarea id="linkParaInput" rows="3" placeholder="Paste paragraph filled with links here..."></textarea>
+        <div class="row">
+          <button class="btn" type="button" id="btnExtractLinks">Extract & Match Links</button>
+          <button class="btn btn-include" type="button" id="btnBatchInclude">+ Include Matched</button>
+          <button class="btn btn-archive" type="button" id="btnBatchArchive">~ Archive Matched</button>
+          <button class="btn btn-exclude" type="button" id="btnBatchExclude">− Exclude Matched</button>
+          <button class="btn btn-secondary" type="button" id="btnInvertSelection">Invert Include/Exclude</button>
+        </div>
+        <div class="grid-2" id="linkMatchResults" style="display:none;">
+          <div class="box"><strong style="color:var(--include);">Matched in Export (<span id="matchedCount">0</span>)</strong><div id="matchedLinksList" style="margin-top:0.5rem;"></div></div>
+          <div class="box"><strong style="color:var(--muted);">Not Found in Export (<span id="unmatchedCount">0</span>)</strong><div id="unmatchedLinksList" style="margin-top:0.5rem;"></div></div>
+        </div>
+      </div>
+
+      <div id="subAi" class="subpanel">
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:0.5rem;">Optional 2-pass Google Search grounded scan (batched 20 URLs/pass). Offline-safe by default: zero network requests occur unless you supply a key, check per-run consent, and click Run.</p>
+        <div class="row">
+          <div style="flex:2; min-width:220px;">
+            <label for="geminiApiKey" style="font-size:0.75rem; color:var(--muted);">Gemini API Key (RAM-only JS variable; cleared from input on read)</label>
+            <input type="password" id="geminiApiKey" autocomplete="off" placeholder="Paste Gemini API Key (sent strictly via x-goog-api-key header)..." />
+          </div>
+          <div style="flex:1; min-width:190px;">
+            <label for="geminiModelInput" style="font-size:0.75rem; color:var(--muted);">Editable Grounding Model ID</label>
+            <input type="text" id="geminiModelInput" list="geminiModelPresets" value="gemini-2.5-flash" />
+            <datalist id="geminiModelPresets">
+              <option value="gemini-2.5-flash"></option>
+              <option value="gemini-2.5-pro"></option>
+              <option value="gemini-2.0-flash"></option>
+            </datalist>
+          </div>
+        </div>
+        <p class="note-hint">Model note: If Google updates model endpoints and returns HTTP 404, verify the active Search-grounding model ID in Google AI Studio and type it directly into the editable box above.</p>
+        <div class="row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="aiConsentCheck" />
+            <span>I consent for this single run only to send unique URLs and short 180-char chat snippets to the Google Gemini API.</span>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn btn-ai" type="button" id="aiScanBtn">Run 2-Pass Search Indexer</button>
+          <button class="btn btn-secondary" type="button" id="aiCancelBtn" disabled>Cancel Scan</button>
+        </div>
+        <div class="row" style="margin-top:0.85rem;">
+          <input type="text" id="topicInput" style="flex:2;" placeholder="Filter by Semantic Topic / Community (e.g., Calisthenics, Gym, Programming)..." />
+          <button class="btn btn-include" type="button" id="btnTopicInclude">+ Include Topic</button>
+          <button class="btn btn-archive" type="button" id="btnTopicArchive">~ Archive Topic</button>
+          <button class="btn btn-exclude" type="button" id="btnTopicExclude">− Exclude Topic</button>
+        </div>
+        <div id="aiStatus" class="stats" style="margin-top:0.65rem;"></div>
+        <div class="grid-2" id="aiResultsGrid" style="display:none;">
+          <div class="box"><strong style="color:var(--accent);">Indexed Public Links (<span id="indexedCount">0</span>)</strong><div id="indexedLinksList" style="margin-top:0.5rem;"></div></div>
+          <div class="box"><strong style="color:var(--warn);">Unindexed / Private / Unreachable (<span id="privateCount">0</span>)</strong><div id="privateLinksList" style="margin-top:0.5rem;"></div></div>
+        </div>
+      </div>
+
+      <div id="rulesList" class="pill-list"></div>
+    </div>
+
+    <div id="sieveStats" class="stats"></div>
+    <div id="bundlesContainer"></div>
+  </section>
+
+  <section id="stage2" class="panel">
+    <div class="card">
+      <h2>Custom Quick-Labels Manager</h2>
+      <div class="row">
+        <input type="text" id="newLabelInput" style="flex:1;" placeholder="Add custom quick-label (e.g., Don't Skip, Workout Routine, Key Decision)..." />
+        <button class="btn" type="button" id="btnAddLabel">Add Label</button>
+      </div>
+      <div id="labelsDisplay" class="pill-list"></div>
+    </div>
+    <div id="reviewContainer"></div>
+  </section>
+
+  <section id="stage3" class="panel">
+    <div class="card">
+      <h2>Export Curated & Annotated Conversation</h2>
+      <div class="row" style="margin-bottom:1rem;">
+        <select id="exportFormat" style="max-width:220px;">
+          <option value="md">Markdown (.md)</option>
+          <option value="txt">Clean Plain Text (.txt)</option>
+          <option value="json">Structured JSON (.json)</option>
+        </select>
+        <label class="checkbox-label">
+          <input type="checkbox" id="includeArchiveExportCheck" />
+          <span>Include Archived messages & Archived link intelligence in export (Excluded items are always omitted)</span>
+        </label>
+        <button class="btn" type="button" id="btnCopyExport">Copy to Clipboard</button>
+        <button class="btn btn-secondary" type="button" id="btnDownloadExport">Download File</button>
+      </div>
+      <pre id="exportPreview" class="preview"></pre>
+    </div>
+  </section>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
