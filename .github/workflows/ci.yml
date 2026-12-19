@@ -19,5 +19,6 @@ jobs:
           node-version: '20'
           cache: 'npm'
       - run: npm ci
+      - run: npm run build:edge
       - run: npm run check
       - run: npm test

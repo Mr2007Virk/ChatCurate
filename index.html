@@ -74,6 +74,10 @@
     .checkbox-label input { width: auto; }
     pre.preview { background: var(--bg); border: 1px solid var(--border); padding: 1rem; border-radius: 8px; max-height: 450px; overflow: auto; font-size: 0.85rem; white-space: pre-wrap; }
   </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 <div class="app">
@@ -1277,6 +1281,13 @@
   window.ChatCurate = api;
   globalThis.ChatCurate = api;
 })();
+
+  // Progressive Web App offline shell registration (GitHub Pages / HTTPS only; skipped in file://, JSDOM, and MV3 extension)
+  if (typeof navigator !== "undefined" && navigator.serviceWorker && typeof window !== "undefined" && window.location && (window.location.protocol === "https:" || window.location.hostname === "localhost") && window.location.hostname !== "chatcurate.local") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
